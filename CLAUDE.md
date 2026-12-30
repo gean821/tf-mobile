@@ -60,6 +60,12 @@ Alias `@` = raiz do repo (`@/src/...`, `@/components/ui/...`).
 - Tap na notificação roteia pelo payload (`isPushPayloadData`) para o ticket do agendamento ou a lista de notificações
 - Push remoto exige dev build em device físico (não Expo Go)
 
+## QR de check-in (TRUCK-291)
+
+- Ticket (`agendamento/ticketAgendamento.tsx`) mostra `QrCheckInCard`: QR (`react-native-qrcode-svg`, JS puro sobre `react-native-svg` — sai por OTA) + código curto `XXXX-XXXX` para a portaria digitar. Só para status `Agendado`.
+- `useCheckInQrQuery` (API, `GET /AgendamentoMotorista/{id}/check-in/qr`) + `useCheckInQrGuardadoQuery` (SecureStore `tf_qr_<id>` via `CheckInQrCache`; no web cai em `localStorage`). O `QrCheckInCard` salva o QR quando a API responde, apaga quando ela recusa (cancelado, check-in feito) e, sem sinal, mostra o guardado até `expiraEm` (fim da janela).
+- Enquanto a lista de agendamentos carrega (inclusive nas 3 tentativas do TanStack sem sinal) ou quando ela falha, o ticket mostra na hora o QR guardado, se houver; o spinner só aparece quando não há QR guardado. O selo "Sem sinal" só aparece quando a API do QR falhou, não durante o carregamento.
+
 ## Notificações (tela + sino)
 
 - Sino do navbar (`src/components/navs/navbar.tsx`): badge real via `useNotificacoesUnreadCountQuery()` — some com 0, mostra número, cap em "9+".
