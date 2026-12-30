@@ -81,7 +81,7 @@ EXPO_PUBLIC_API_URL=http://192.168.18.6:8080/v1/
 
 Vars `EXPO_PUBLIC_*` são automaticamente expostas (sem babel plugin). Apenas URL pública — nunca segredos. Outras: `EXPO_PUBLIC_SENTRY_DSN` (vazio = Sentry desligado) e `EXPO_PUBLIC_APP_ENV`.
 
-Builds na nuvem: `.env` e `google-services.json` não vão pro EAS (git-ignored). Cada profile do `eas.json` aponta um `environment` do EAS (`development`/`preview`/`production`) com `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN` e o arquivo `GOOGLE_SERVICES_JSON` (lido no `app.config.js`, que sobrepõe o `app.json`). OTA via `expo-updates` (canal = nome do profile, `runtimeVersion` por `appVersion`); versão mínima obrigatória vem de `GET /v1/app/versao-minima` (config `AppMobile` da API). Passo a passo de publicação: TRUCK-312.
+Builds na nuvem: `.env` e `google-services.json` não vão pro EAS (git-ignored). Cada profile do `eas.json` aponta um `environment` do EAS (`development`/`preview`/`production`) com `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_SENTRY_DSN` e o arquivo `GOOGLE_SERVICES_JSON` (lido no `app.config.js`, que sobrepõe o `app.json`). OTA via `expo-updates` (canal = nome do profile, `runtimeVersion` por `appVersion`); versão mínima obrigatória vem de `GET /v1/app/versao-minima` (config `AppMobile` da API). Passo a passo de publicação: TRUCK-312. OTA automático (`.github/workflows/ota.yml`): quando o CI passa num push, publica `eas update` no canal `production` (push na `master`) ou `preview` (push na `develop`), com `environment` do EAS de mesmo nome; precisa do secret `EXPO_TOKEN` no repo. Mudança nativa (módulo novo, plugin, permissão) não pode sair por OTA: subir `version` no `app.json` e gerar build novo antes do push na `master`.
 
 ## Backend
 
