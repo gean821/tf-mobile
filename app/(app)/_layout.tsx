@@ -11,7 +11,6 @@ const HIDE_NAVBAR_ROUTES = new Set([
   "agendamento/horarios",
   "agendamento/meus-agendamentos",
   "agendamento/ticketAgendamento",
-  "agendamento/scanner",
   "notificacoes/notificacao",
   "relatorio/meu-desempenho",
   "usuario/editar-perfil",
