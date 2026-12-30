@@ -7,9 +7,13 @@ import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { VStack } from "@/components/ui/vstack";
 import { AbrirNoMapsButton } from "@/src/components/buttons/AbrirNoMapsButton";
+import { QrCheckInCard } from "@/src/components/cards/QrCheckInCard";
 import { AvisarFabricaModal } from "@/src/components/modals/AvisarFabricaModal";
 import { getStatusInfo } from "@/src/components/utils/GetStatusInfo";
-import { useMeusAgendamentosQuery } from "@/src/queries/agendamento.queries";
+import {
+  useCheckInQrGuardadoQuery,
+  useMeusAgendamentosQuery,
+} from "@/src/queries/agendamento.queries";
 import { useNotaFiscalStore } from "@/src/stores/useNotaFiscalStore";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -22,7 +26,6 @@ import {
   MapPin,
   MessageSquare,
   Package,
-  QrCode,
   Truck,
 } from "lucide-react-native";
 import { useState } from "react";
@@ -40,18 +43,41 @@ export default function TicketAgendamento() {
     data: meusAgendamentos = [],
     isLoading,
     isFetching,
+    isError,
   } = useMeusAgendamentosQuery();
+
+  const { data: qrGuardado } = useCheckInQrGuardadoQuery(agendamentoId ?? "");
 
   const agendamentoSelecionado = meusAgendamentos.find(
     (a) => a.id === agendamentoId,
   );
 
-  if (isLoading || (!agendamentoSelecionado && isFetching)) {
+  const carregando = isLoading || (!agendamentoSelecionado && isFetching);
+
+  if (carregando && !qrGuardado) {
     return (
       <Center className="flex-1 bg-primary-500">
         <ActivityIndicator size="large" color="#fff" />
         <Text className="text-blue-100 text-xs mt-3">Carregando ticket...</Text>
       </Center>
+    );
+  }
+
+  if (!agendamentoSelecionado && (carregando || isError) && agendamentoId) {
+    return (
+      <ScrollView className="flex-1 bg-primary-500" contentContainerStyle={{ padding: 24, flexGrow: 1, justifyContent: "center" }}>
+        <Text className="text-white font-bold text-lg text-center">
+          {carregando ? "Carregando ticket..." : "Sem conexão"}
+        </Text>
+        <Text className="text-blue-100 text-xs text-center mt-2">
+          {carregando
+            ? "Enquanto os dados chegam, o QR guardado já vale na portaria."
+            : "Os dados do ticket não carregaram, mas o QR guardado vale na portaria."}
+        </Text>
+        <View className="bg-white rounded-3xl px-6 pb-6 mt-4">
+          <QrCheckInCard agendamentoId={agendamentoId} status="Agendado" />
+        </View>
+      </ScrollView>
     );
   }
 
@@ -102,8 +128,6 @@ export default function TicketAgendamento() {
 
   const fornecedorExibido =
     agendamentoSelecionado.fornecedor || notaEmConferencia?.fornecedor || "";
-
-  const ticketId = agendamentoSelecionado.id.split("-")[0].toUpperCase();
 
   return (
     <View className="flex-1 bg-primary-500">
@@ -238,17 +262,10 @@ export default function TicketAgendamento() {
               </HStack>
             </VStack>
 
-            <Center className="mt-8 mb-2 p-5 bg-gray-50 rounded-2xl border border-gray-200">
-              <Icon as={QrCode} size="xl" className="text-gray-800 w-32 h-32" />
-              <Text className="text-xs text-gray-500 mt-3 text-center font-semibold">
-                Apresente este código na portaria
-              </Text>
-              <View className="bg-white px-3 py-1 rounded-full mt-2 border border-gray-200">
-                <Text className="text-[11px] font-mono text-gray-500">
-                  ID: {ticketId}
-                </Text>
-              </View>
-            </Center>
+            <QrCheckInCard
+              agendamentoId={agendamentoSelecionado.id}
+              status={agendamentoSelecionado.status}
+            />
           </View>
         </View>
 
