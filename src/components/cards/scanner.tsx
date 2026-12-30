@@ -1,5 +1,6 @@
 import { Icon } from '@/components/ui/icon';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { extrairChaveNfe } from '@/src/utils/chaveNfe';
+import { BarcodeScanningResult, CameraView, useCameraPermissions } from 'expo-camera';
 import { X, Zap, ZapOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Button, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -29,21 +30,14 @@ export default function Scanner({ onScanned, onClose }: Props) {
     );
   }
 
-  const handleBarCodeScanned = ({ type, data }: any) => {
-    if (scanned) {
-      return;
-    }
+  const handleBarCodeScanned = ({ data }: BarcodeScanningResult) => {
+    if (scanned) return;
 
-    const chaveLimpa = data.replace(/[^0-9]/g, '');
-    console.log(`[SCANNER] Tamanho limpo: ${chaveLimpa.length}`);
+    const chave = extrairChaveNfe(data);
+    if (!chave) return;
 
-    if (chaveLimpa.length === 44) {
-      setScanned(true);
-      onScanned(chaveLimpa);
-    } else {
-      // Opcional: Feedback visual rápido se ler algo errado (mas cuidado pra não flodar)
-      console.warn("Leu algo, mas não é uma chave válida.");
-    }
+    setScanned(true);
+    onScanned(chave);
   };
 
   return (
@@ -52,9 +46,9 @@ export default function Scanner({ onScanned, onClose }: Props) {
         style={StyleSheet.absoluteFillObject}
         facing="back"
         onBarcodeScanned={handleBarCodeScanned}
-        // barcodeScannerSettings={{
-        //   barcodeTypes: ["code128", "qr"], // Code128 é o padrão da barra linear da DANFE
-        // }}
+        barcodeScannerSettings={{
+          barcodeTypes: ["code128", "qr"],
+        }}
         enableTorch={torch}
       />
 
