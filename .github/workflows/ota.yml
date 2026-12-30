@@ -1,0 +1,49 @@
+name: OTA
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [develop, master]
+
+concurrency:
+  group: ota-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: EAS Update
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ github.event.workflow_run.head_branch == 'master' && 'production' || 'preview' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup EAS
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install
+        run: npm ci
+
+      - name: Publish
+        env:
+          CANAL: ${{ github.event.workflow_run.head_branch == 'master' && 'production' || 'preview' }}
+          MENSAGEM: ${{ github.event.workflow_run.head_commit.message }}
+        run: eas update --channel "$CANAL" --environment "$CANAL" --message "$(printf '%s' "$MENSAGEM" | head -n 1)" --non-interactive
